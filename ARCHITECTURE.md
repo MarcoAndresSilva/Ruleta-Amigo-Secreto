@@ -24,7 +24,7 @@ Formato de cada decisión: **Pregunta → opciones → elegida → por qué**.
 ### 1.3 Reglas del juego
 - De 3 a 20 participantes, sin nombres duplicados.
 - El organizador puede marcar parejas al crear el juego: cada persona tiene como máximo una. Si hay alguna pareja, el mínimo sube a 4.
-- 3 deseos por persona (texto obligatorio, más un link o una nota opcional), editables antes y después del sorteo.
+- 3 deseos por persona, editables antes y después del sorteo (ver 1.5).
 - El organizador sortea cuando todos completaron. Se sortea **una sola vez**.
 - La revelación muestra a quién le tocó, con sus 3 deseos leídos en vivo, el presupuesto, la fecha y el mensaje. Se puede volver a ver cuando se quiera.
 - **Por qué hay 3 como mínimo:** con 2 personas, el sorteo es obvio y cada una sabe a quién le tocó a la otra.
@@ -36,6 +36,15 @@ Formato de cada decisión: **Pregunta → opciones → elegida → por qué**.
 - **Por qué:** cubre los errores reales (falta alguien, una pareja mal marcada) sin reenviar todos los links, porque los de quienes siguen en el juego no cambian. No se permite volver a sortear porque quien ya giró su ruleta vio un resultado: un segundo sorteo invalidaría lo que ya vio y ese secreto quedaría filtrado.
 - **Consecuencias:** al quitar a alguien, su link deja de funcionar y, si tenía pareja, esa pareja se deshace. Las reglas (mínimo de personas, parejas válidas) se validan en cada edición y otra vez al sortear.
 - **Crear más juegos:** siempre se puede; cada juego tiene sus propios links. Sin login ni historial, cada juego se administra con su link de admin, y si se pierde no hay forma de recuperarlo.
+
+### 1.5 ¿Cómo son los deseos y el presupuesto?
+- **Deseo, opciones:** (a) texto + link opcional + nota opcional; (b) texto + un campo "link o nota"; (c) **solo texto**.
+- **Elegida:** (c). Cada deseo es un texto de hasta 120 caracteres. En pantalla se agrega uno por uno ("Agregar un deseo") hasta llegar a 3.
+- **Por qué:** es lo que la familia va a usar ("libro", "perfume"), y no hay que validar links ni decidir cómo mostrarlos.
+- **¿Se guardan de a poco?** Sí: se guardan de 0 a 3, y la persona aparece ✅ solo cuando tiene los 3. **Por qué:** en el celular, alguien puede escribir uno hoy y dos mañana sin perder lo que ya escribió. El sorteo igual exige los 3 de todos.
+- **Presupuesto, opciones:** (a) **texto libre**; (b) monto + moneda; (c) monto en CLP.
+- **Elegida:** (a), hasta 60 caracteres (por ejemplo "20 lucas máximo"). Lo define el organizador al crear el juego.
+- **Por qué:** nadie hace cálculos con el presupuesto, solo se muestra.
 
 ---
 
@@ -63,6 +72,14 @@ Formato de cada decisión: **Pregunta → opciones → elegida → por qué**.
 - **Por qué el mínimo sube a 4 con parejas:** en un ciclo de 3 personas, cada una queda pegada a las otras dos, así que la pareja siempre termina regalándose. Con 4 o más, siempre existe un ciclo válido.
 - **Para extender:** la regla "¿A puede regalarle a B?" vive en un solo lugar del dominio. Sumar otros motivos de exclusión (v2) es agregar casos a esa regla, sin cambiar el sorteo; si las exclusiones dejan de ser solo parejas, hay que volver a revisar si sigue habiendo solución siempre.
 
+### 2.4 ¿De dónde sale el azar?
+- **Elegida:** el dominio no genera azar. Recibe una función `RandomInt` (un entero uniforme en `[0, n)`). En producción la provee un puerto `RandomSource` con `crypto.randomInt`; en los tests, un generador con semilla.
+- **Por qué:** `crypto.randomInt` es criptográfico y no tiene sesgo, así que nadie puede predecir el sorteo. Con una semilla, un test que falla se puede reproducir. Por la misma razón, el dominio tampoco genera ids ni tokens: los recibe ya creados.
+
+### 2.5 ¿Dónde viven las parejas?
+- **Elegida:** solo en el juego, como un conjunto simétrico de pares. No hay un `partnerId` dentro de cada participante.
+- **Por qué:** con una sola fuente de verdad, nunca puede quedar una pareja marcada de un lado y no del otro. La base de datos puede guardarlas como quiera; el repositorio traduce.
+
 ---
 
 ## 3. Privacidad
@@ -73,14 +90,27 @@ Formato de cada decisión: **Pregunta → opciones → elegida → por qué**.
 - **Por qué:** quien tiene el link puede entrar, y el token no se puede adivinar ni recorrer. Así no hace falta crear cuentas.
 
 ### 3.2 ¿Qué ve el organizador?
-- **Elegida:** solo ✅/⏳ por persona y el botón de sortear. **Ningún endpoint de admin devuelve asignaciones.**
+- **Elegida:** ✅/⏳ por persona, las parejas que marcó, los links de cada uno y el botón de sortear. **Ningún endpoint de admin devuelve asignaciones.**
 - **Por qué:** el organizador también juega. Si pudiera ver las asignaciones, se arruina el secreto.
+- **Los links siguen visibles en el panel**, antes y después del sorteo, para poder reenviar uno perdido.
+- **Límite conocido:** el organizador reparte los links, así que técnicamente podría abrir el de otra persona y ver su asignación. Quitar los links del panel protegería poco, porque ya los tuvo todos al crear el juego. La regla se cumple en la API; lo demás descansa en la confianza familiar.
 
 ### 3.3 Exposición de datos
 - No hay endpoints de listado: la API responde solo a quien presenta un token.
 - Los participantes y deseos se exponen con un **id público** distinto del token.
 - Los tokens nunca se escriben en logs.
 - **Por qué:** con el id público, la UI puede referirse a otra persona (por ejemplo, el sector de la ruleta) sin filtrar su llave de acceso.
+
+### 3.4 ¿Cómo viaja el token a la API?
+- **Opciones:** (a) en la ruta (`/api/v1/p/:token`); (b) **en la cabecera `Authorization: Bearer <token>`**.
+- **Elegida:** (b). El front sigue mostrando las URLs `/p/:token` y `/admin/:adminToken`; de ahí saca el token y lo manda en la cabecera.
+- **Por qué:** las rutas terminan en los logs de acceso del hosting y en las trazas; las cabeceras de autorización no. Así se cumple la regla de no loguear tokens, y las rutas de la API pueden loguearse tranquilas.
+- `/admin/**` solo acepta el token de organizador y `/me/**` solo el de participante. Un token que no existe responde 404, igual para los dos tipos, para no dar pistas.
+
+### 3.5 ¿Telemetría externa?
+- El generador de Nest 12 trae `@nestjs/observe`, que manda trazas de las requests a un servicio externo.
+- **Elegida:** quitarlo.
+- **Por qué:** sacaría datos de la familia hacia un tercero, y el MVP no lo necesita.
 
 ---
 
@@ -118,10 +148,10 @@ Formato de cada decisión: **Pregunta → opciones → elegida → por qué**.
 - **Por qué:** el núcleo del producto (las reglas del juego y el sorteo) queda en TypeScript puro y se testea sin Nest ni base de datos. Los casos de uso se prueban con un repositorio en memoria.
 
 ### 5.2 Capas
-- **api:** `domain` (Game, Participant, Wish, Sattolo) → `application` (casos de uso + puertos `GameRepository`, `TokenGenerator`, `Clock`) → `infrastructure` (controllers REST de entrada, repositorio Postgres de salida).
+- **api:** `domain` (Game, Participant, Wish, Sattolo) → `application` (casos de uso + puertos `GameRepository`, `TokenGenerator`, `Clock`, `RandomSource`) → `infrastructure` (controllers REST de entrada, repositorio Postgres de salida).
 - **web:** `domain` (modelos) → `application` (estado con signals + puerto `GameApi`) → `infrastructure` (cliente HTTP) y `ui` (organizer y participant).
 - Las dependencias apuntan hacia el dominio. Los componentes de `ui/` no usan `HttpClient` directo.
-- **Por qué `TokenGenerator` y `Clock` son puertos:** así los tests controlan la aleatoriedad y el tiempo.
+- **Por qué `TokenGenerator`, `Clock` y `RandomSource` son puertos:** así los tests controlan la aleatoriedad y el tiempo.
 
 ---
 

@@ -45,7 +45,7 @@ Etiquetas de capa: 🟣 domain · 🔵 application (casos de uso y puertos) · �
 
 1. El organizador crea el juego: nombres (3 a 20, sin duplicados), evento, fecha, presupuesto y mensaje. Puede marcar **parejas** (cada persona, como máximo una); si hay alguna pareja, el mínimo sube a 4.
 2. Recibe un link por persona `/p/:token` con botón de WhatsApp, más su link `/admin/:adminToken`.
-3. Cada familiar escribe 3 deseos (texto obligatorio + link o nota opcional), editables hasta el sorteo y también después.
+3. Cada familiar agrega sus 3 deseos uno por uno (solo texto). Se guardan de a poco y son editables antes y después del sorteo.
 4. El organizador ve ✅/⏳ por persona y, cuando todos completaron, pulsa **¡Sortear!**. Se sortea **una sola vez**.
    - **Antes del sorteo** puede agregar o quitar personas y corregir parejas; los links de quienes siguen en el juego no cambian.
    - **Después del sorteo** no hay vuelta atrás: si hace falta, crea un juego nuevo.
@@ -75,7 +75,7 @@ Etiquetas de capa: 🟣 domain · 🔵 application (casos de uso y puertos) · �
 ```
 api/src/game/
   domain/          Game, Participant, Wish, sorteo Sattolo. TS puro: sin Nest, sin SQL.
-  application/     Casos de uso + puertos (GameRepository, TokenGenerator, Clock).
+  application/     Casos de uso + puertos (GameRepository, TokenGenerator, Clock, RandomSource).
   infrastructure/  Adaptadores: controllers REST (entrada), repositorio Postgres (salida).
 
 web/src/app/

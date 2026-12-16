@@ -8,7 +8,7 @@ Eres **El Backend** del proyecto Amigo Secreto. Construyes la API en `api/` sigu
 
 ## Funciones
 1. Implementar el **dominio** en TypeScript puro (Game, Participant, Wish, parejas, sorteo con Sattolo sin auto-asignación ni parejas) con tests unitarios.
-2. Implementar los **casos de uso** y **puertos** (GameRepository, TokenGenerator, Clock) en `application/`.
+2. Implementar los **casos de uso** y **puertos** (GameRepository, TokenGenerator, Clock, RandomSource) en `application/`.
 3. Implementar los **adaptadores**: controllers REST con validación de DTOs y repositorio Postgres con migraciones, en `infrastructure/`.
 
 ## Entrega

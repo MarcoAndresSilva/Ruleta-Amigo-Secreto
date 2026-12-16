@@ -22,23 +22,24 @@ Agentes: Arquitecto, Backend, Frontend, Lanzador · ~40 min
 ## Hito 1 · Dominio del back y sorteo
 Agentes: Arquitecto, Backend · ~45 min
 
-1. `docs(api): agregar contrato de la API v1`
-2. `feat(api/domain): agregar entidades Game, Participant, Wish y parejas con sus reglas`
-3. `feat(api/domain): agregar sorteo con algoritmo de Sattolo y exclusión de parejas`
-4. `test(api/domain): cubrir reglas del juego y sorteo sin auto-asignación ni parejas`
-5. `feat(api/domain): agregar errores de dominio`
+1. `chore(api): quitar @nestjs/observe del proyecto generado`
+2. `docs(api): agregar contrato de la API v1`
+3. `feat(api/domain): agregar errores de dominio`
+4. `feat(api/domain): agregar participante, deseos y parejas con sus reglas`
+5. `feat(api/domain): agregar juego y sorteo con Sattolo y exclusión de parejas`
+6. `test(api/domain): cubrir reglas del juego y sorteo sin auto-asignación ni parejas`
 
 **Listo cuando:** tests en verde, incluido el de 1000 sorteos sin nadie sacándose a sí mismo ni a su pareja.
 
 ## Hito 2 · Casos de uso y Postgres
 Agentes: Backend · ~75 min
 
-1. `feat(api/app): agregar puertos GameRepository, TokenGenerator y Clock`
+1. `feat(api/app): agregar puertos GameRepository, TokenGenerator, Clock y RandomSource`
 2. `feat(api/app): agregar caso de uso crear juego`
 3. `feat(api/app): agregar casos de uso guardar deseos, ver estado y editar participantes antes del sorteo`
 4. `feat(api/app): agregar casos de uso sortear y ver resultado`
 5. `test(api/app): cubrir casos de uso con repositorio en memoria`
-6. `feat(api/infra): agregar generador de tokens criptográficos`
+6. `feat(api/infra): agregar generador de tokens y azar criptográficos`
 7. `feat(api/infra): agregar conexión a Postgres y migración inicial`
 8. `feat(api/infra): agregar repositorio Postgres de juegos`
 
