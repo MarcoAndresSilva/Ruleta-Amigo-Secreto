@@ -1,0 +1,33 @@
+# Dependencias
+node_modules/
+
+# Builds y caches
+dist/
+coverage/
+.angular/
+.nest/
+*.tsbuildinfo
+.vitest/
+
+# Variables de entorno (solo se versiona .env.example)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor y sistema
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+
+# Configuración local de Claude Code
+.claude/settings.local.json
+
+# Notas internas de traspaso (no se versionan)
+TRASPASO.md
