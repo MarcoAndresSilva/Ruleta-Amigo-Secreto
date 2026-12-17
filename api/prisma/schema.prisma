@@ -1,0 +1,87 @@
+// Esquema de Postgres del juego. Tablas y columnas en snake_case (@@map/@map).
+// Los CHECK que Prisma no expresa están a mano en la migración inicial.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/game/infrastructure/persistence/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Game {
+  id           String        @id @db.Uuid
+  adminToken   String        @unique @map("admin_token")
+  eventName    String        @map("event_name")
+  eventDate    DateTime      @map("event_date") @db.Date
+  budget       String
+  message      String
+  /// 'open' | 'drawn' (CHECK en la migración)
+  status       String
+  drawnAt      DateTime?     @map("drawn_at") @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  participants Participant[]
+  couples      Couple[]
+  assignments  Assignment[]
+
+  @@map("games")
+}
+
+model Participant {
+  /// Id público (UUID v4). Nunca es el token.
+  id           String      @id @db.Uuid
+  gameId       String      @map("game_id") @db.Uuid
+  token        String      @unique
+  name         String
+  /// Orden de alta dentro del juego.
+  position     Int
+  game         Game        @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  wishes       Wish[]
+  coupleAsA    Couple?     @relation("CoupleMemberA")
+  coupleAsB    Couple?     @relation("CoupleMemberB")
+  givesTo      Assignment? @relation("AssignmentGiver")
+  receivesFrom Assignment? @relation("AssignmentReceiver")
+
+  @@index([gameId, position])
+  @@map("participants")
+}
+
+model Wish {
+  id            String      @id @db.Uuid
+  participantId String      @map("participant_id") @db.Uuid
+  /// 0..2 (CHECK en la migración)
+  position      Int         @db.SmallInt
+  text          String
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@unique([participantId, position])
+  @@map("wishes")
+}
+
+model Couple {
+  gameId   String      @map("game_id") @db.Uuid
+  memberA  String      @unique @map("member_a") @db.Uuid
+  memberB  String      @unique @map("member_b") @db.Uuid
+  position Int
+  game     Game        @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  a        Participant @relation("CoupleMemberA", fields: [memberA], references: [id], onDelete: Cascade)
+  b        Participant @relation("CoupleMemberB", fields: [memberB], references: [id], onDelete: Cascade)
+
+  @@id([gameId, position])
+  @@map("couples")
+}
+
+/// Resultado del sorteo. Solo se inserta, una vez; nunca se actualiza ni se borra.
+model Assignment {
+  gameId     String      @map("game_id") @db.Uuid
+  giverId    String      @id @map("giver_id") @db.Uuid
+  receiverId String      @unique @map("receiver_id") @db.Uuid
+  game       Game        @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  giver      Participant @relation("AssignmentGiver", fields: [giverId], references: [id], onDelete: NoAction)
+  receiver   Participant @relation("AssignmentReceiver", fields: [receiverId], references: [id], onDelete: NoAction)
+
+  @@map("assignments")
+}

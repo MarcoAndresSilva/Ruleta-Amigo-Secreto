@@ -1,0 +1,2 @@
+# Cliente de Prisma generado (se regenera con `npm install` / `npm run db:generate`)
+src/game/infrastructure/persistence/generated/

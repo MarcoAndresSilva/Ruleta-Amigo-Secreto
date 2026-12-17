@@ -1,0 +1,25 @@
+# Postgres local para desarrollo y tests de integración.
+# Puerto 5433 en el host: el 5432 lo usa otro proyecto en esta máquina.
+name: amigo-secreto
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: amigo_secreto_db
+    environment:
+      POSTGRES_USER: amigo
+      POSTGRES_PASSWORD: amigo
+      POSTGRES_DB: amigo
+    ports:
+      - '5433:5432'
+    volumes:
+      - amigo_db_data:/var/lib/postgresql/data
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U amigo -d amigo']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  amigo_db_data:
