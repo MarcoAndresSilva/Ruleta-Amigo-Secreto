@@ -147,7 +147,9 @@ async function saveGame(tx: Tx, game: Game): Promise<void> {
     await tx.participant.upsert({
       where: { id: p.id },
       create: p,
-      update: { name: p.name, position: p.position },
+      // El token nunca cambia. revealedAt se escribe tal cual viene del
+      // dominio, que ya garantiza que solo se fija la primera vez.
+      update: { name: p.name, position: p.position, revealedAt: p.revealedAt },
     });
   }
 

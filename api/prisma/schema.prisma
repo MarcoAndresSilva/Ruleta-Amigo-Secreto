@@ -38,6 +38,8 @@ model Participant {
   name         String
   /// Orden de alta dentro del juego.
   position     Int
+  /// Primera vez que giró su ruleta (POST /me/reveal). Null si no la ha girado.
+  revealedAt   DateTime?   @map("revealed_at") @db.Timestamptz(3)
   game         Game        @relation(fields: [gameId], references: [id], onDelete: Cascade)
   wishes       Wish[]
   coupleAsA    Couple?     @relation("CoupleMemberA")

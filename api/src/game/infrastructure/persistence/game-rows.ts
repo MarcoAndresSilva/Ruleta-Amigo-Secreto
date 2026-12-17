@@ -54,6 +54,7 @@ export function rowToSnapshot(row: GameRow): GameSnapshot {
       token: AccessToken(p.token),
       name: p.name,
       wishes: p.wishes.map((w) => ({ id: WishId(w.id), text: w.text })),
+      revealedAt: p.revealedAt,
     })),
     couples: row.couples.map((c): CouplePair => [
       ParticipantId(c.memberA),
@@ -95,6 +96,7 @@ export function snapshotToParticipantRows(
     token: p.token,
     name: p.name,
     position,
+    revealedAt: p.revealedAt,
   }));
 }
 

@@ -1,5 +1,8 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { GameAlreadyDrawnError } from '../../domain/errors/game-errors.js';
+import {
+  GameAlreadyDrawnError,
+  GameNotDrawnError,
+} from '../../domain/errors/game-errors.js';
 import type { CouplePair } from '../../domain/model/couples.js';
 import { Game } from '../../domain/model/game.js';
 import {
@@ -198,6 +201,52 @@ describe('PrismaGameRepository (Postgres)', () => {
     for (const p of game.participants) {
       expect(loaded?.resultFor(p.id).receiver.id).not.toBe(p.id);
     }
+  });
+
+  it('persiste revealedAt de la primera vez y no lo pisa al repetir', async () => {
+    const game = await createReadyGame();
+    const ana = game.participants[1];
+    const drawnAt = new Date('2026-12-20T18:30:00.000Z');
+    const first = new Date('2026-12-21T09:00:00.123Z');
+    await repo.updateByAdminToken(game.adminToken, (g) =>
+      g.draw(seededRandom(7), drawnAt),
+    );
+
+    await repo.updateByParticipantToken(
+      ana.token,
+      ({ game: g, participantId }) => g.markRevealed(participantId, first),
+    );
+    await repo.updateByParticipantToken(
+      ana.token,
+      ({ game: g, participantId }) =>
+        g.markRevealed(participantId, new Date('2026-12-23T22:00:00.000Z')),
+    );
+
+    const loaded = await repo.findByAdminToken(game.adminToken);
+    expect(loaded?.participant(ana.id).revealedAt?.toISOString()).toBe(
+      first.toISOString(),
+    );
+    for (const p of game.participants.filter((o) => o.id !== ana.id)) {
+      expect(loaded?.participant(p.id).revealedAt).toBeNull();
+    }
+    const rows = await prisma.participant.findMany({
+      where: { revealedAt: { not: null } },
+      select: { id: true },
+    });
+    expect(rows).toEqual([{ id: ana.id }]);
+  });
+
+  it('marcar antes del sorteo lanza GAME_NOT_DRAWN y no escribe nada', async () => {
+    const game = await createReadyGame();
+    const marco = game.participants[0];
+    await expect(
+      repo.updateByParticipantToken(marco.token, ({ game: g, participantId }) =>
+        g.markRevealed(participantId, new Date()),
+      ),
+    ).rejects.toBeInstanceOf(GameNotDrawnError);
+    expect(
+      await prisma.participant.count({ where: { revealedAt: { not: null } } }),
+    ).toBe(0);
   });
 
   it('carrera: dos sorteos simultáneos → uno OK y otro GAME_ALREADY_DRAWN', async () => {
