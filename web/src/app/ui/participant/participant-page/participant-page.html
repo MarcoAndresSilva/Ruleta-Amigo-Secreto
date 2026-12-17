@@ -1,0 +1,161 @@
+@switch (store.state()) {
+  @case ('loading') {
+    <p class="loading">Abriendo tu link…</p>
+  }
+  @case ('invalid-link') {
+    <section class="card center">
+      <h1>Este link no es válido</h1>
+      <p>Revisa que lo hayas copiado completo o pídele tu link al organizador.</p>
+    </section>
+  }
+  @case ('error') {
+    <section class="card center">
+      <p class="alert alert--error" role="alert">{{ store.error() }}</p>
+      <button type="button" class="btn btn--primary" (click)="open()">Reintentar</button>
+    </section>
+  }
+  @case ('ready') {
+    <header class="greeting">
+      <h1>¡Hola, {{ store.name() }}! 🎄</h1>
+      <p>Este es tu link secreto del amigo secreto. No lo compartas.</p>
+    </header>
+
+    @if (store.isDrawn()) {
+      @switch (result.state()) {
+        @case ('loading') {
+          <p class="loading">Preparando tu ruleta…</p>
+        }
+        @case ('error') {
+          <section class="card center stack">
+            <p class="alert alert--error" role="alert">{{ result.error() }}</p>
+            <button type="button" class="btn btn--primary" (click)="open()">Reintentar</button>
+          </section>
+        }
+        @case ('ready') {
+          @if (result.result(); as mine) {
+            @if (result.view() === 'wheel') {
+              <section class="card spin">
+                <h2>¡Ya se sorteó! 🎄</h2>
+                <p class="hint">Toca ¡Girar! y Santa lanza tu ruleta.</p>
+                <app-wheel
+                  [sectors]="mine.wheel.sectors"
+                  [targetId]="mine.wheel.targetId"
+                  (stopped)="result.spinStopped()"
+                  (continued)="result.openList()"
+                />
+              </section>
+            } @else {
+              <app-reveal
+                [result]="mine"
+                [fromSpin]="result.fromSpin()"
+                (replay)="result.replay()"
+              />
+            }
+          }
+        }
+      }
+
+      <details class="card own-wishes">
+        <summary class="own-wishes__summary">
+          <span>Tus deseos ({{ store.wishes().length }} de {{ maxWishes }})</span>
+          <span class="hint">Puedes editarlos</span>
+        </summary>
+        <ng-container [ngTemplateOutlet]="wishesEditor" />
+      </details>
+    } @else {
+      @if (store.game(); as game) {
+        <app-event-summary [game]="game" />
+      }
+      <section class="card stack">
+        <h2>Tus deseos</h2>
+        <ng-container [ngTemplateOutlet]="wishesEditor" />
+      </section>
+    }
+  }
+}
+
+<ng-template #wishesEditor>
+  <div class="stack">
+    <p class="hint">
+      Escribe {{ maxWishes }} ideas de regalo. Quien te saque las verá. Puedes cambiarlas cuando
+      quieras.
+    </p>
+
+    @if (store.wishes().length > 0) {
+      <ol class="wishes">
+        @for (wish of store.wishes(); track wish.id; let i = $index) {
+          <li class="wish">
+            @if (editingIndex() === i) {
+              <form class="stack" (submit)="$event.preventDefault(); saveEdit(i)">
+                <label class="field">
+                  <span class="visually-hidden">Editar deseo {{ i + 1 }}</span>
+                  <input
+                    type="text"
+                    [formControl]="editText"
+                    [maxlength]="maxLength"
+                    autocomplete="off"
+                    enterkeyhint="done"
+                  />
+                </label>
+                <div class="actions">
+                  <button type="submit" class="btn btn--primary" [disabled]="store.saving()">
+                    Guardar
+                  </button>
+                  <button type="button" class="btn btn--secondary" (click)="cancelEdit()">
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <span class="wish__text">{{ wish.text }}</span>
+              <div class="wish__actions">
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--small"
+                  [disabled]="store.saving()"
+                  (click)="startEdit(i)"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--icon"
+                  [disabled]="store.saving()"
+                  (click)="remove(i)"
+                  [attr.aria-label]="'Quitar deseo ' + (i + 1)"
+                >
+                  ✕
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ol>
+    }
+
+    @if (store.isComplete()) {
+      <p class="alert alert--success" role="status">¡Listo! Tus 3 deseos están guardados</p>
+    } @else {
+      <form class="add-row" (submit)="$event.preventDefault(); add()">
+        <label class="field add-row__field">
+          <span class="field__label">Deseo {{ store.wishes().length + 1 }} de {{ maxWishes }}</span>
+          <input
+            type="text"
+            [formControl]="newWish"
+            [maxlength]="maxLength"
+            placeholder="Ej: un libro de cocina"
+            autocomplete="off"
+            enterkeyhint="done"
+          />
+        </label>
+        <button type="submit" class="btn btn--primary" [disabled]="store.saving()">
+          {{ store.saving() ? 'Guardando…' : 'Agregar' }}
+        </button>
+      </form>
+    }
+
+    @if (store.error()) {
+      <p class="alert alert--error" role="alert">{{ store.error() }}</p>
+    }
+  </div>
+</ng-template>
