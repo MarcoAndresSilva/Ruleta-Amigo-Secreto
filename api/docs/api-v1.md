@@ -60,6 +60,9 @@ Base: `/api/v1`. Todo el cuerpo de las peticiones y respuestas es JSON (`Content
 | 7 | GET | `/me` | token participante | 200 |
 | 8 | PUT | `/me/wishes` | token participante | 200 |
 | 9 | GET | `/me/result` | token participante | 200 |
+| — | GET | `/health` | sin token | 200 `{ "status": "ok" }`. No toca la base ni cuenta para el rate limit; lo usa el health check de Render. |
+
+**En cualquier endpoint** pueden salir `429 RATE_LIMITED` y `500 INTERNAL_ERROR`; no se repiten en cada uno.
 
 ### 1. `POST /games` · crear juego
 Sin token. Las parejas se indican con **índices** del arreglo `participants`.
@@ -72,7 +75,7 @@ Request:
   "budget": "20 lucas máximo",
   "message": "¡Nos vemos en la casa de la abuela!",
   "participants": [{ "name": "Marco" }, { "name": "Ana" }, { "name": "Luis" }, { "name": "Rosa" }],
-  "couples": [[0, 1]]
+  "couples": [[0, 1]]  // opcional; si se omite, sin parejas
 }
 ```
 
@@ -236,9 +239,9 @@ Errores: `401`, `404 NOT_FOUND`, `409 GAME_NOT_DRAWN`.
 
 | HTTP | code | Cuándo | details |
 |---|---|---|---|
-| 400 | `VALIDATION_ERROR` | El cuerpo no tiene la forma esperada (tipos, campos faltantes). | campos inválidos |
+| 400 | `VALIDATION_ERROR` | El cuerpo no tiene la forma esperada (tipos, campos faltantes), el JSON está roto o es demasiado grande. | `fields: [{ path: "participants.0.name", message }]` cuando falla la forma; sin `details` si el JSON está roto o el cuerpo es demasiado grande. |
 | 401 | `UNAUTHORIZED` | Falta la cabecera `Authorization` o está mal formada. | |
-| 404 | `NOT_FOUND` | Token inexistente, de un participante eliminado o del tipo equivocado. Misma respuesta para admin y participante. | |
+| 404 | `NOT_FOUND` | Token inexistente, de un participante eliminado o del tipo equivocado. Misma respuesta para admin y participante. También para una ruta que no existe (con otro mensaje). | |
 | 404 | `PARTICIPANT_NOT_FOUND` | Un `participantId` que no pertenece al juego. | `participantId` |
 | 422 | `INVALID_GAME_DETAILS` | Nombre del evento, fecha, presupuesto o mensaje fuera de regla. | `field` |
 | 422 | `INVALID_PARTICIPANT_NAME` | Nombre vacío o de más de 40 caracteres. | |
@@ -249,8 +252,9 @@ Errores: `401`, `404 NOT_FOUND`, `409 GAME_NOT_DRAWN`.
 | 409 | `GAME_ALREADY_DRAWN` | Editar participantes o parejas, o sortear, después del sorteo. | |
 | 409 | `WISHES_INCOMPLETE` | Sortear con alguien que no tiene 3 deseos. | `pendingParticipantIds` |
 | 409 | `GAME_NOT_DRAWN` | Pedir `/me/result` antes del sorteo. | |
-| 429 | `RATE_LIMITED` | Demasiadas peticiones (se implementa en el Hito 3). | |
+| 429 | `RATE_LIMITED` | Más de 60 peticiones por minuto desde la misma IP (`RATE_LIMIT_PER_MINUTE`). Vale en todos los endpoints menos `/health`. | |
 | 500 | `DRAW_FAILED` | El sorteo agotó sus 1000 intentos sin encontrar una asignación válida. | |
+| 500 | `INTERNAL_ERROR` | Error inesperado. El mensaje es genérico: nunca incluye el error original, consultas ni stacks. | |
 
 ## Fuera de esta versión
 - No hay endpoints de listado de juegos ni de participantes.
