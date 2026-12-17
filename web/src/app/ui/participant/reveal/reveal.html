@@ -1,0 +1,43 @@
+<section class="card reveal" [class.reveal--enter]="fromSpin()">
+  <h2 #heading class="reveal__title" tabindex="-1">
+    🎁 Te tocó regalarle a <strong>{{ result().receiver.name }}</strong>
+  </h2>
+  <p class="reveal__secret">🤫 Es secreto: no se lo cuentes a nadie.</p>
+
+  <p class="reveal__budget">
+    <span class="reveal__budget-label">Presupuesto máximo</span>
+    Hasta: {{ result().game.budget }}
+  </p>
+
+  <h3>Su lista de regalos</h3>
+  @if (result().receiver.wishes.length > 0) {
+    <ol class="reveal__wishes">
+      @for (wish of result().receiver.wishes; track wish.id) {
+        <li>{{ wish.text }}</li>
+      }
+    </ol>
+    <p class="hint">Si cambia sus deseos, aquí verás siempre la versión más nueva.</p>
+  } @else {
+    <p class="hint">
+      {{ result().receiver.name }} todavía no anotó deseos. Vuelve a abrir tu link más tarde.
+    </p>
+  }
+
+  <dl class="reveal__event">
+    <div>
+      <dt>🎄 Evento</dt>
+      <dd>{{ result().game.eventName }}</dd>
+    </div>
+    <div>
+      <dt>📅 Fecha</dt>
+      <dd>{{ result().game.eventDate | eventDate }}</dd>
+    </div>
+  </dl>
+  @if (result().game.message) {
+    <p class="reveal__message">{{ result().game.message }}</p>
+  }
+
+  <button type="button" class="btn btn--secondary btn--block" (click)="replay.emit()">
+    🎡 Ver la ruleta otra vez
+  </button>
+</section>

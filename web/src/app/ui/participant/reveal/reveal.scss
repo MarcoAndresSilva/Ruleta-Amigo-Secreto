@@ -1,0 +1,114 @@
+.reveal {
+  display: grid;
+  gap: var(--space-3);
+  border-top: 6px solid var(--color-gold);
+
+  > * {
+    margin: 0;
+  }
+}
+
+.reveal--enter {
+  animation: pop-in 0.35s ease-out;
+}
+
+.reveal__title {
+  font-size: var(--text-xl);
+  text-align: center;
+  outline: none;
+
+  strong {
+    display: block;
+    margin-top: var(--space-1);
+    font-size: 2.25rem;
+    color: var(--color-red);
+    overflow-wrap: anywhere;
+  }
+}
+
+.reveal__secret {
+  text-align: center;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+// El presupuesto es lo primero que hay que tener claro al comprar: va destacado.
+.reveal__budget {
+  display: grid;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-green-dark);
+  color: #fff;
+  font-size: var(--text-xl);
+  font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.reveal__budget-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-gold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+h3 {
+  color: var(--color-green-dark);
+}
+
+.reveal__wishes {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+
+  li {
+    padding: var(--space-3);
+    border-radius: calc(var(--radius) / 2);
+    background: var(--color-cream);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.reveal__event {
+  display: grid;
+  gap: var(--space-2);
+
+  dt {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+}
+
+.reveal__message {
+  padding: var(--space-3);
+  border-left: 4px solid var(--color-gold);
+  background: var(--color-cream);
+  white-space: pre-line;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal--enter {
+    animation: fade-in 0.2s ease-out;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
