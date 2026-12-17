@@ -1,0 +1,42 @@
+# Blueprint de Render para la API (NestJS + Prisma). Guía paso a paso: DEPLOY.md.
+# Referencia: https://render.com/docs/blueprint-spec
+#
+# Ningún secreto vive en este archivo: las variables con `sync: false` las pide
+# Render al crear el Blueprint y se cargan a mano en el dashboard.
+services:
+  - type: web
+    # El nombre fija el subdominio: https://ruleta-amigo-secreto-api.onrender.com
+    # El front (web/src/environments/environment.ts) apunta a ese URL.
+    name: ruleta-amigo-secreto-api
+    runtime: node
+    plan: free
+    # Misma región que Neon (AWS US East 1, N. Virginia). No se puede cambiar después.
+    region: virginia
+    # Solo los cambios dentro de api/ disparan un deploy de este servicio.
+    rootDir: api
+    # El plan free no permite preDeployCommand (solo planes pagos), así que las
+    # migraciones van al final del build. Si migrate falla, el deploy se cancela
+    # y sigue corriendo la versión anterior.
+    # `npm ci` a secas: Render define NODE_ENV=production solo en runtime, así que
+    # en el build se instalan las devDependencies (@nestjs/cli, typescript).
+    # postinstall genera el cliente de Prisma.
+    buildCommand: npm ci && npm run build && npm run db:deploy
+    startCommand: npm run start:prod
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: commit
+    envVars:
+      # Render prioriza NODE_VERSION sobre .nvmrc. Se fija aquí porque el .nvmrc
+      # está en la raíz del repo y el servicio corre desde api/.
+      - key: NODE_VERSION
+        value: "26"
+      # Neon, string POOLED (host con -pooler). Lo usa la app en runtime.
+      - key: DATABASE_URL
+        sync: false
+      # Neon, string DIRECTO (host sin -pooler). Lo usa `prisma migrate deploy`
+      # desde prisma.config.ts: Neon pide conexión directa para migrar.
+      - key: DIRECT_URL
+        sync: false
+      # URL del sitio de Netlify (https://<sitio>.netlify.app). Varios orígenes
+      # separados por coma. Se carga después de crear el sitio en Netlify.
+      - key: WEB_ORIGIN
+        sync: false

@@ -1,0 +1,38 @@
+# Config de Netlify para el front (Angular 21). Guía paso a paso: DEPLOY.md.
+# Referencia: https://docs.netlify.com/build/configure-builds/file-based-configuration/
+#
+# Las rutas de `publish` son relativas a `base`. Netlify omite el build si un
+# push no cambia nada dentro de web/ (cada deploy de producción gasta créditos
+# del plan gratis).
+
+[build]
+  base = "web"
+  command = "npm run build"
+  publish = "dist/web/browser"
+
+[build.environment]
+  # El .nvmrc está en la raíz del repo y Netlify solo lo busca en `base`, por eso
+  # la versión se fija aquí. Angular 21 acepta Node >= 24.
+  NODE_VERSION = "26"
+
+# SPA: cualquier ruta (/p/:token, /admin/:adminToken) sirve index.html y deja que
+# el router de Angular la resuelva. Los archivos que existen (JS, CSS, favicon) se
+# sirven primero, porque la regla no lleva `force`.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    # Las URLs del front llevan el token: el navegador no lo manda a terceros por Referer.
+    Referrer-Policy = "no-referrer"
+    # Nadie puede meter la app en un iframe (clickjacking).
+    X-Frame-Options = "DENY"
+    # El navegador no adivina tipos de archivo.
+    X-Content-Type-Options = "nosniff"
+    # La app no usa cámara, micrófono ni ubicación.
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    # Los buscadores no indexan las páginas (ni las que llevan un token).
+    X-Robots-Tag = "noindex, nofollow"
