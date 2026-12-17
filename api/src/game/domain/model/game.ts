@@ -40,6 +40,7 @@ export interface ParticipantSnapshot {
   readonly token: AccessToken;
   readonly name: string;
   readonly wishes: readonly Wish[];
+  readonly revealedAt: Date | null;
 }
 
 /** Forma plana del agregado, para persistirlo y reconstruirlo. */
@@ -140,6 +141,7 @@ export class Game {
             p.token,
             ParticipantName.restore(p.name),
             WishList.restore(p.wishes),
+            p.revealedAt,
           ),
       ),
       couples: Couples.from(snapshot.couples),
@@ -166,6 +168,7 @@ export class Game {
         token: p.token,
         name: p.name.value,
         wishes: [...p.wishes.items],
+        revealedAt: p.revealedAt,
       })),
       couples: this._couples.toPairs(),
       status: this._status,
@@ -289,6 +292,16 @@ export class Game {
         wishes: receiver.wishes.items,
       },
     };
+  }
+
+  /**
+   * Anota que `participantId` ya giró su ruleta y sabe a quién le regala.
+   * Solo después del sorteo; es idempotente: la hora es la de la primera vez.
+   */
+  markRevealed(participantId: ParticipantId, now: Date): void {
+    const participant = this.participant(participantId);
+    if (this._status !== 'drawn') throw new GameNotDrawnError();
+    participant.markRevealed(now);
   }
 
   private assertOpen(): void {

@@ -365,14 +365,75 @@ describe('Game', () => {
     });
   });
 
+  describe('markRevealed', () => {
+    const later = new Date('2026-12-21T09:00:00.000Z');
+    const muchLater = new Date('2026-12-22T21:15:00.000Z');
+
+    function drawnGame(): Game {
+      const game = readyGame(4);
+      game.draw(seededRandom(5), now);
+      return game;
+    }
+
+    it('antes del sorteo da GAME_NOT_DRAWN y no anota nada', () => {
+      const game = readyGame(4);
+      expect(() => game.markRevealed(pid(1), later)).toThrow(GameNotDrawnError);
+      expect(game.participant(pid(1)).revealedAt).toBeNull();
+    });
+
+    it('de alguien que no está da PARTICIPANT_NOT_FOUND', () => {
+      expect(() => drawnGame().markRevealed(pid(99), later)).toThrow(
+        ParticipantNotFoundError,
+      );
+    });
+
+    it('anota la hora solo de quien giró', () => {
+      const game = drawnGame();
+      game.markRevealed(pid(2), later);
+      expect(game.participant(pid(2)).revealedAt).toEqual(later);
+      expect(game.participant(pid(2)).hasRevealed()).toBe(true);
+      for (const id of [pid(1), pid(3), pid(4)]) {
+        expect(game.participant(id).hasRevealed()).toBe(false);
+      }
+    });
+
+    it('es idempotente: la segunda vez no cambia la hora de la primera', () => {
+      const game = drawnGame();
+      game.markRevealed(pid(1), later);
+      game.markRevealed(pid(1), muchLater);
+      expect(game.participant(pid(1)).revealedAt).toEqual(later);
+    });
+
+    it('no cambia la asignación', () => {
+      const game = drawnGame();
+      const before = game.resultFor(pid(1)).receiver.id;
+      game.markRevealed(pid(1), later);
+      expect(game.resultFor(pid(1)).receiver.id).toBe(before);
+    });
+
+    it('la hora guardada no se puede alterar desde afuera', () => {
+      const game = drawnGame();
+      const instant = new Date(later);
+      game.markRevealed(pid(1), instant);
+      instant.setFullYear(2000);
+      game.participant(pid(1)).revealedAt?.setFullYear(2000);
+      expect(game.participant(pid(1)).revealedAt).toEqual(later);
+    });
+  });
+
   describe('snapshot', () => {
     it('restore(toSnapshot()) reconstruye el mismo juego', () => {
       const game = readyGame(5, [[pid(1), pid(2)]]);
       game.draw(seededRandom(11), now);
+      game.markRevealed(pid(3), new Date('2026-12-21T09:00:00.000Z'));
 
       const restored = Game.restore(game.toSnapshot());
 
       expect(restored.toSnapshot()).toEqual(game.toSnapshot());
+      expect(restored.participant(pid(3)).revealedAt).toEqual(
+        new Date('2026-12-21T09:00:00.000Z'),
+      );
+      expect(restored.participant(pid(1)).revealedAt).toBeNull();
       for (const p of game.participants) {
         expect(restored.resultFor(p.id).receiver.id).toBe(
           game.resultFor(p.id).receiver.id,
