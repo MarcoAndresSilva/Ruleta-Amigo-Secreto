@@ -1,0 +1,60 @@
+<div
+  class="wheel"
+  [class.wheel--glow]="phase() !== 'idle' && phase() !== 'spinning' && reducedMotion()"
+>
+  <div
+    #stage
+    class="wheel__stage"
+    role="img"
+    [attr.aria-label]="'Ruleta con ' + slices().length + ' personas'"
+  >
+    <svg class="wheel__pointer" viewBox="0 0 40 44" aria-hidden="true">
+      <path d="M4 4 H36 L20 40 Z" />
+    </svg>
+    <div class="wheel__plate">
+      <svg #disc class="wheel__disc" viewBox="-100 -100 200 200" aria-hidden="true">
+        <circle class="wheel__rim" r="99" />
+        @for (slice of slices(); track slice.id) {
+          <g [class]="'sector sector--' + slice.color" [attr.data-name]="slice.name">
+            <path [attr.d]="slice.path" />
+            <text
+              [attr.transform]="slice.label.transform"
+              [attr.x]="slice.label.x"
+              [attr.text-anchor]="slice.label.anchor"
+              [attr.font-size]="slice.label.fontSize"
+              dominant-baseline="central"
+            >
+              {{ slice.label.text }}
+            </text>
+          </g>
+        }
+        <circle class="wheel__hub" r="16" />
+        <text class="wheel__star" text-anchor="middle" dominant-baseline="central">★</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="wheel__controls">
+    <app-santa class="wheel__santa" [throwing]="phase() === 'spinning'" />
+    <button
+      type="button"
+      class="btn btn--primary btn--big wheel__spin"
+      [disabled]="phase() !== 'idle'"
+      (click)="spin()"
+    >
+      {{ phase() === 'idle' ? '¡Girar!' : phase() === 'spinning' ? 'Girando…' : '¡Listo!' }}
+    </button>
+  </div>
+
+  <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+
+  @if (phase() === 'revealed') {
+    <button #overlay type="button" class="wheel__overlay" (click)="continued.emit()">
+      <span class="wheel__overlay-title">¡Te tocó!</span>
+      <span class="wheel__overlay-name" [style.font-size]="nameSize()">{{ target().name }}</span>
+      <span class="wheel__overlay-hint">Toca en cualquier parte para ver su lista 🎁</span>
+    </button>
+  }
+</div>
+
+<app-fireworks />

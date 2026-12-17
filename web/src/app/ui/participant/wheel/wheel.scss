@@ -1,0 +1,174 @@
+// container-type: el nombre de la capa "¡Te tocó!" se mide contra el ancho de la ruleta (cqi).
+.wheel {
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+}
+
+// El tamaño sale del ancho disponible: llena un celular de 360-430 px sin pasarse en pantallas grandes.
+.wheel__stage {
+  position: relative;
+  width: min(100%, 26rem);
+  aspect-ratio: 1;
+  margin-top: 12px;
+}
+
+// La sombra va en un plato que no gira; si fuera en el SVG, giraría con él.
+.wheel__plate {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.22);
+}
+
+// Movimiento reducido: en vez de fuegos, un brillo dorado quieto.
+.wheel--glow .wheel__plate {
+  box-shadow:
+    0 0 0 6px var(--color-gold),
+    0 0 32px 10px rgb(224 180 58 / 0.7);
+}
+
+.wheel__disc {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wheel__pointer {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  z-index: 1;
+  width: 40px;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35));
+
+  path {
+    fill: var(--color-red);
+    stroke: #fff;
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+}
+
+.wheel__rim {
+  fill: var(--color-gold);
+}
+
+.sector {
+  path {
+    stroke: #fff;
+    stroke-width: 1;
+  }
+  text {
+    font-weight: 700;
+    pointer-events: none;
+  }
+}
+
+.sector--green path {
+  fill: var(--color-green-dark);
+}
+.sector--red path {
+  fill: var(--color-red);
+}
+.sector--gold path {
+  fill: var(--color-gold);
+}
+.sector--green text,
+.sector--red text {
+  fill: #fff;
+}
+.sector--gold text {
+  fill: var(--color-ink);
+}
+
+.wheel__hub {
+  fill: #fff;
+  stroke: var(--color-gold);
+  stroke-width: 4;
+}
+
+.wheel__star {
+  fill: var(--color-gold);
+  font-size: 18px;
+}
+
+// Santa al lado del botón, debajo de la ruleta: nunca la tapa.
+.wheel__controls {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.wheel__santa {
+  flex: 0 0 5.5rem;
+}
+
+.wheel__spin {
+  flex: 1;
+  margin-bottom: var(--space-2);
+}
+
+.wheel__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius);
+  background: rgb(20 83 45 / 0.94);
+  color: #fff;
+  cursor: pointer;
+  animation: overlay-in 0.4s ease-out;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+}
+
+.wheel__overlay-title {
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.wheel__overlay-name {
+  max-width: 100%;
+  font-weight: 900;
+  line-height: 1.05;
+  color: var(--color-gold);
+  overflow-wrap: break-word;
+}
+
+.wheel__overlay-hint {
+  font-size: var(--text-sm);
+  opacity: 0.9;
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel__overlay {
+    animation: fade-in 0.2s ease-out;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
