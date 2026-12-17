@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { PrismaClient } from '../src/game/infrastructure/persistence/generated/prisma/client.js';
 import { bearer, createE2eApp, truncateAll } from './e2e/e2e-app.js';
 
 interface Link {
@@ -94,7 +95,7 @@ describe('Flujo completo del juego (e2e)', () => {
     expect(res.body.canDraw).toBe(false);
     for (const p of res.body.participants) {
       expect(Object.keys(p).sort()).toEqual(
-        ['id', 'name', 'token', 'wishesComplete'].sort(),
+        ['id', 'name', 'revealed', 'token', 'wishesComplete'].sort(),
       );
     }
   });
@@ -159,6 +160,22 @@ describe('Flujo completo del juego (e2e)', () => {
       .expect(409);
     expectContractError(res.body, 'WISHES_INCOMPLETE');
     expect(res.body.error.details.pendingParticipantIds).toHaveLength(4);
+  });
+
+  it('marcar la ruleta antes del sorteo da 409 GAME_NOT_DRAWN', async () => {
+    const res = await request(http)
+      .post('/api/v1/me/reveal')
+      .set(bearer(participants[0].token))
+      .expect(409);
+    expectContractError(res.body, 'GAME_NOT_DRAWN');
+
+    const panel = await request(http)
+      .get('/api/v1/admin/game')
+      .set(bearer(adminToken))
+      .expect(200);
+    expect(
+      panel.body.participants.map((p: { revealed: boolean }) => p.revealed),
+    ).toEqual([false, false, false, false]);
   });
 
   it('pedir el resultado antes del sorteo da 409 GAME_NOT_DRAWN', async () => {
@@ -284,6 +301,89 @@ describe('Flujo completo del juego (e2e)', () => {
 
     // Cada persona recibe exactamente un regalo.
     expect(new Set(receivers).size).toBe(participants.length);
+  });
+
+  describe('ruleta girada (POST /me/reveal)', () => {
+    it('sin cabecera Authorization → 401, y el token de admin → 404', async () => {
+      const noAuth = await request(http).post('/api/v1/me/reveal').expect(401);
+      expectContractError(noAuth.body, 'UNAUTHORIZED');
+      const admin = await request(http)
+        .post('/api/v1/me/reveal')
+        .set(bearer(adminToken))
+        .expect(404);
+      expectContractError(admin.body, 'NOT_FOUND');
+    });
+
+    it('antes de girar, /me/result trae revealed: false', async () => {
+      const res = await request(http)
+        .get('/api/v1/me/result')
+        .set(bearer(participants[2].token))
+        .expect(200);
+      expect(res.body.revealed).toBe(false);
+    });
+
+    it('después del sorteo responde 204 sin cuerpo, y repetirlo también', async () => {
+      for (let i = 0; i < 2; i++) {
+        await request(http)
+          .post('/api/v1/me/reveal')
+          .set(bearer(participants[2].token))
+          .expect(204)
+          .expect((res) => expect(res.text).toBe(''));
+      }
+      const res = await request(http)
+        .get('/api/v1/me/result')
+        .set(bearer(participants[2].token))
+        .expect(200);
+      expect(res.body.revealed).toBe(true);
+    });
+
+    it('es idempotente: la hora guardada es la de la primera vez', async () => {
+      const prisma = app.get(PrismaClient);
+      const before = await prisma.participant.findUniqueOrThrow({
+        where: { id: participants[2].id },
+        select: { revealedAt: true },
+      });
+      expect(before.revealedAt).toBeInstanceOf(Date);
+
+      await request(http)
+        .post('/api/v1/me/reveal')
+        .set(bearer(participants[2].token))
+        .expect(204);
+
+      const after = await prisma.participant.findUniqueOrThrow({
+        where: { id: participants[2].id },
+        select: { revealedAt: true },
+      });
+      expect(after.revealedAt).toEqual(before.revealedAt);
+    });
+
+    it('el admin ve revealed: true solo en quien giró, sin hora, asignaciones ni otros datos', async () => {
+      const res = await request(http)
+        .get('/api/v1/admin/game')
+        .set(bearer(adminToken))
+        .expect(200);
+
+      expect(Object.keys(res.body).sort()).toEqual(
+        ['canDraw', 'couples', 'game', 'participants'].sort(),
+      );
+      expect(
+        res.body.participants.map((p: { id: string; revealed: boolean }) => [
+          p.id,
+          p.revealed,
+        ]),
+      ).toEqual(participants.map((p, i) => [p.id, i === 2]));
+      for (const p of res.body.participants) {
+        expect(Object.keys(p).sort()).toEqual(
+          ['id', 'name', 'revealed', 'token', 'wishesComplete'].sort(),
+        );
+      }
+
+      const raw = JSON.stringify(res.body);
+      expect(raw).not.toMatch(/revealedAt|assignment|receiver|giver|target/i);
+      // Ningún otro instante aparte de drawnAt.
+      const instants = raw.match(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g) ?? [];
+      expect(instants).toEqual([res.body.game.drawnAt]);
+    });
   });
 
   it('los deseos se pueden editar después del sorteo y el resultado los lee en vivo', async () => {

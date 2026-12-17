@@ -13,6 +13,7 @@ import { GetMyGame } from '../application/use-cases/get-my-game.js';
 import { GetMyResult } from '../application/use-cases/get-my-result.js';
 import { RemoveParticipant } from '../application/use-cases/remove-participant.js';
 import { ReplaceCouples } from '../application/use-cases/replace-couples.js';
+import { RevealMyResult } from '../application/use-cases/reveal-my-result.js';
 import { SaveMyWishes } from '../application/use-cases/save-my-wishes.js';
 import { SystemClock } from './clock/system-clock.js';
 import { CryptoRandomSource } from './crypto/crypto-random-source.js';
@@ -33,6 +34,7 @@ const USE_CASES = [
   GetMyGame,
   SaveMyWishes,
   GetMyResult,
+  RevealMyResult,
 ];
 
 /**
@@ -119,6 +121,12 @@ const USE_CASES = [
       provide: GetMyResult,
       useFactory: (games: GameRepository) => new GetMyResult(games),
       inject: [GameRepository],
+    },
+    {
+      provide: RevealMyResult,
+      useFactory: (games: GameRepository, clock: Clock) =>
+        new RevealMyResult(games, clock),
+      inject: [GameRepository, Clock],
     },
   ],
   exports: USE_CASES,

@@ -20,6 +20,7 @@ Base: `/api/v1`. Todo el cuerpo de las peticiones y respuestas es JSON (`Content
 ### Fechas
 - `eventDate`: fecha del evento en formato `"YYYY-MM-DD"`, sin hora ni zona horaria. Tiene que ser una fecha real del calendario; no se valida si está en el pasado.
 - `drawnAt`: instante del sorteo en ISO 8601 UTC (`"2026-12-20T18:30:00.000Z"`).
+- La API guarda también la hora en que cada persona giró su ruleta por primera vez, pero **no la expone**: hacia afuera solo sale el booleano `revealed`.
 
 ### Reglas del juego que valida la API
 - Participantes: mínimo 3, o 4 si hay alguna pareja; máximo 20.
@@ -31,6 +32,7 @@ Base: `/api/v1`. Todo el cuerpo de las peticiones y respuestas es JSON (`Content
 
 ### Privacidad
 - **Ningún endpoint de admin devuelve asignaciones** (quién le regala a quién). El organizador ve las parejas que él mismo marcó y los links de cada participante.
+- El organizador ve **si** cada persona ya giró su ruleta (`revealed`), nunca **a quién** le tocó ni a qué hora la giró.
 - No hay endpoints de listado: la API responde solo a quien presenta un token.
 
 ### Forma de los errores
@@ -60,6 +62,7 @@ Base: `/api/v1`. Todo el cuerpo de las peticiones y respuestas es JSON (`Content
 | 7 | GET | `/me` | token participante | 200 |
 | 8 | PUT | `/me/wishes` | token participante | 200 |
 | 9 | GET | `/me/result` | token participante | 200 |
+| 10 | POST | `/me/reveal` | token participante | 204 |
 | — | GET | `/health` | sin token | 200 `{ "status": "ok" }`. No toca la base ni cuenta para el rate limit; lo usa el health check de Render. |
 
 **En cualquier endpoint** pueden salir `429 RATE_LIMITED` y `500 INTERNAL_ERROR`; no se repiten en cada uno.
@@ -115,8 +118,8 @@ Respuesta `200`:
     "drawnAt": null
   },
   "participants": [
-    { "id": "6f1c...uuid", "name": "Marco", "wishesComplete": true, "token": "Zk3...base64url" },
-    { "id": "a92e...uuid", "name": "Ana", "wishesComplete": false, "token": "Pq7...base64url" }
+    { "id": "6f1c...uuid", "name": "Marco", "wishesComplete": true, "revealed": false, "token": "Zk3...base64url" },
+    { "id": "a92e...uuid", "name": "Ana", "wishesComplete": false, "revealed": false, "token": "Pq7...base64url" }
   ],
   "couples": [["6f1c...uuid", "a92e...uuid"]],
   "canDraw": false
@@ -124,6 +127,7 @@ Respuesta `200`:
 ```
 - `participants` va en orden de alta e incluye el `token` de cada uno, antes y después del sorteo, para que el organizador pueda reenviar los links.
 - `canDraw` es `true` solo si el juego está `open`, la composición es válida y todos tienen 3 deseos.
+- `revealed` es `true` si esa persona ya giró su ruleta (ver `POST /me/reveal`). Antes del sorteo siempre es `false`. No viene la hora ni a quién le tocó.
 - **Nunca** incluye asignaciones.
 
 Errores: `401 UNAUTHORIZED`, `404 NOT_FOUND`.
@@ -133,7 +137,7 @@ Solo antes del sorteo. Los links de los demás no cambian.
 
 Request: `{ "name": "Pedro" }`
 
-Respuesta `201`: `{ "id": "c4d1...uuid", "name": "Pedro", "wishesComplete": false, "token": "Hy2...base64url" }`
+Respuesta `201`: `{ "id": "c4d1...uuid", "name": "Pedro", "wishesComplete": false, "revealed": false, "token": "Hy2...base64url" }`
 
 Errores: `400 VALIDATION_ERROR`, `401`, `404 NOT_FOUND`, `422 INVALID_PARTICIPANT_NAME`, `422 DUPLICATE_PARTICIPANT_NAME`, `422 PARTICIPANT_COUNT_OUT_OF_RANGE` (más de 20), `409 GAME_ALREADY_DRAWN`.
 
@@ -225,11 +229,22 @@ Respuesta `200`:
       { "id": "e5f2...uuid", "name": "Rosa" }
     ],
     "targetId": "b3e9...uuid"
-  }
+  },
+  "revealed": false
 }
 ```
 - Los deseos de `receiver` se leen **en vivo**: si los edita después del sorteo, se ve la versión actual.
 - `wheel.sectors` trae a todos los participantes menos quien consulta, en orden de alta. `targetId` es el sector donde tiene que detenerse la ruleta. La ruleta solo anima este resultado; no decide nada.
+- `revealed` es `true` si quien consulta ya giró su ruleta antes (`POST /me/reveal`). El front puede usarlo para mostrar el resultado sin volver a girar.
+
+Errores: `401`, `404 NOT_FOUND`, `409 GAME_NOT_DRAWN`.
+
+### 10. `POST /me/reveal` · ya giré mi ruleta
+Sin cuerpo. El front lo llama cuando la ruleta se detiene. Solo después del sorteo.
+
+Respuesta `204` sin cuerpo.
+- Es **idempotente**: la API guarda la hora de la **primera** vez; las siguientes responden `204` y no la cambian.
+- Desde ahí, `GET /me/result` trae `revealed: true` y el panel del organizador muestra `revealed: true` para esa persona.
 
 Errores: `401`, `404 NOT_FOUND`, `409 GAME_NOT_DRAWN`.
 
@@ -251,7 +266,7 @@ Errores: `401`, `404 NOT_FOUND`, `409 GAME_NOT_DRAWN`.
 | 422 | `INVALID_WISHES` | Texto vacío o de más de 120 caracteres, o más de 3 deseos. | `index` |
 | 409 | `GAME_ALREADY_DRAWN` | Editar participantes o parejas, o sortear, después del sorteo. | |
 | 409 | `WISHES_INCOMPLETE` | Sortear con alguien que no tiene 3 deseos. | `pendingParticipantIds` |
-| 409 | `GAME_NOT_DRAWN` | Pedir `/me/result` antes del sorteo. | |
+| 409 | `GAME_NOT_DRAWN` | Pedir `/me/result` o marcar `/me/reveal` antes del sorteo. | |
 | 429 | `RATE_LIMITED` | Más de 60 peticiones por minuto desde la misma IP (`RATE_LIMIT_PER_MINUTE`). Vale en todos los endpoints menos `/health`. | |
 | 500 | `DRAW_FAILED` | El sorteo agotó sus 1000 intentos sin encontrar una asignación válida. | |
 | 500 | `INTERNAL_ERROR` | Error inesperado. El mensaje es genérico: nunca incluye el error original, consultas ni stacks. | |

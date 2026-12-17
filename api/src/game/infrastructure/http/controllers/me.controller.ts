@@ -4,11 +4,13 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Post,
   Put,
   UseGuards,
 } from '@nestjs/common';
 import { GetMyGame } from '../../../application/use-cases/get-my-game.js';
 import { GetMyResult } from '../../../application/use-cases/get-my-result.js';
+import { RevealMyResult } from '../../../application/use-cases/reveal-my-result.js';
 import { SaveMyWishes } from '../../../application/use-cases/save-my-wishes.js';
 import type {
   MyGameView,
@@ -33,6 +35,7 @@ export class MeController {
     private readonly getMyGame: GetMyGame,
     private readonly saveMyWishes: SaveMyWishes,
     private readonly getMyResult: GetMyResult,
+    private readonly revealMyResult: RevealMyResult,
   ) {}
 
   @Get()
@@ -52,5 +55,12 @@ export class MeController {
   @Get('result')
   result(@BearerToken() token: string): Promise<MyResultView> {
     return this.getMyResult.execute({ token });
+  }
+
+  /** La ruleta se detuvo: sin cuerpo, idempotente, responde 204. */
+  @Post('reveal')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  reveal(@BearerToken() token: string): Promise<void> {
+    return this.revealMyResult.execute({ token });
   }
 }
