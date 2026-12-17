@@ -5,16 +5,20 @@ App de amigo secreto a distancia para la familia. Cada persona recibe un link se
 ## Cómo trabajamos (léelo primero)
 
 - **Los agentes escriben el código. Marco revisa y versiona.**
+- **El objetivo principal es que Marco aprenda** arquitectura hexagonal en un caso real: el núcleo (dominio), los puertos, los casos de uso y los adaptadores, y cómo fluye una request de punta a punta. No basta con entregar código que funcione: cada entrega tiene que poder entenderse y repasarse después.
 - **Nunca** ejecutes `git add`, `git commit`, `git push`, `git reset`, `git rebase` ni nada que cambie el historial. Solo puedes usar `git status`, `git diff` y `git log` para mirar.
 - Cada entrega se presenta como **commits parcelados por hito**, en el formato de abajo. Marco los revisa, hace `git add` de los archivos indicados y commitea él mismo.
-- Un commit = una idea. Si un commit toca dos capas sin necesidad, pártelo.
+- **Los commits cuentan la historia del hexágono:** se parcelan por pieza de la arquitectura (núcleo → puertos → casos de uso → adaptadores de salida → adaptadores de entrada), para que Marco pueda volver a cada commit y ver cómo se armó esa pieza. La cantidad sale de ahí: si un hito toca varias piezas, hay varios commits; si toca una sola, basta con uno. Nunca un commit por archivo ni por función: los tests van en el mismo commit que el código que prueban.
+- Un cambio chico de docs o de reglas (unas líneas en `CLAUDE.md`, `ROADMAP.md` o `ARCHITECTURE.md`) no lleva commit propio: viaja con el siguiente commit del hito.
+- Los comandos de cada entrega empiezan con `cd ~/proyectos/RuletaAmigoSecreto` (Marco trabaja con varios repos abiertos) y no usan variables de shell: rutas completas o carpetas.
 - Antes de pasar al siguiente hito, Marco tiene que decir "ok" explícitamente. Si algo es una decisión de producto (alcance, UX, privacidad), pregúntale con opciones y una recomendación; no la tomes tú.
 - Explica cada archivo nuevo en 1–2 líneas: qué hace y por qué está en esa capa.
+- Cada entrega trae, antes de los commits, una sección **"Dónde estamos en el hexágono"**: qué piezas se agregaron, a qué puerto se conecta cada adaptador y el recorrido de un caso concreto (por ejemplo, "Marco pulsa ¡Sortear!") a través de las capas, nombrando los archivos.
 
 ### Formato de entrega de cada commit
 
 ````
-### Commit 2/5 · Hito 1
+### Commit 1/2 · Hito 1
 **Mensaje:**
 ```
 feat(api/domain): agregar algoritmo de Sattolo para el sorteo
@@ -28,6 +32,7 @@ feat(api/domain): agregar algoritmo de Sattolo para el sorteo
 **Para revisar:** qué mirar con atención.
 **Comandos:**
 ```bash
+cd ~/proyectos/RuletaAmigoSecreto
 git add api/src/game/domain/draw/sattolo.ts api/src/game/domain/draw/sattolo.spec.ts
 git commit -m "feat(api/domain): agregar algoritmo de Sattolo para el sorteo"
 ```
