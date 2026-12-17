@@ -1,0 +1,57 @@
+# CI: en cada push y PR a main, instala, lintea, compila y corre los tests
+# unitarios de api/ y web/, en paralelo. No despliega nada: Render y Netlify
+# despliegan solos desde main.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Si llega un push nuevo a la misma rama, cancela la corrida anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: api (lint, build, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      # postinstall corre `prisma generate`, que no necesita base de datos.
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      # Solo unitarios: test:int necesita Postgres y no corre aquí.
+      - run: npm test
+
+  web:
+    name: web (build, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      # Build de producción: el mismo que corre Netlify.
+      - run: npm run build
+      - run: npm test -- --watch=false
