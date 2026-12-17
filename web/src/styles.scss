@@ -1,1 +1,319 @@
-/* You can add global styles to this file, and also import other style files */
+/*
+ * Estilos globales. Base navideña simple, pensada para que el Diseñador la reemplace:
+ *   1. Tokens (variables CSS): colores, espacios, tipografía. Cambiar aquí cambia todo.
+ *   2. Base: reset mínimo y tipografía del sistema (sin fuentes de terceros, por privacidad).
+ *   3. Piezas reutilizables: .page, .card, .btn, .field, .alert, .badge, utilidades.
+ */
+
+// 1. Tokens ------------------------------------------------------------------
+:root {
+  --color-green-dark: #14532d;
+  --color-green: #1f7a45;
+  --color-red: #b91c1c;
+  --color-red-dark: #8f1414;
+  --color-gold: #e0b43a;
+  --color-cream: #fdf8ec;
+  --color-bg: #f4efe3;
+  --color-surface: #ffffff;
+  --color-ink: #1c1917;
+  --color-muted: #57534e;
+  --color-border: #e7e0cf;
+  --color-whatsapp: #128c4b;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+
+  --radius: 0.75rem;
+  --tap: 44px; // mínimo cómodo para el pulgar
+  --shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 4px 12px rgb(0 0 0 / 0.04);
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+// 2. Base --------------------------------------------------------------------
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--color-ink);
+  background: var(--color-bg);
+}
+
+h1,
+h2 {
+  line-height: 1.2;
+  color: var(--color-green-dark);
+}
+
+h1 {
+  font-size: 1.75rem;
+}
+
+h2 {
+  font-size: var(--text-lg);
+  margin: 0;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+}
+
+// 3. Piezas ------------------------------------------------------------------
+.page {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.card {
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.card--warning {
+  border-left: 6px solid var(--color-gold);
+}
+
+.card--festive {
+  background: var(--color-green-dark);
+  color: #fff;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.stack > * {
+  margin: 0;
+}
+
+.center {
+  text-align: center;
+}
+
+.hint {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+.loading {
+  text-align: center;
+  padding: var(--space-6) 0;
+  color: var(--color-muted);
+}
+
+.link-text {
+  margin: 0;
+  padding: var(--space-2);
+  background: var(--color-cream);
+  border-radius: calc(var(--radius) / 2);
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.actions > * {
+  flex: 1 1 8rem;
+}
+
+// Botones
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.btn--primary {
+  background: var(--color-red);
+  color: #fff;
+}
+
+.btn--primary:not(:disabled):active {
+  background: var(--color-red-dark);
+}
+
+.btn--secondary {
+  background: var(--color-surface);
+  color: var(--color-green-dark);
+  border-color: var(--color-green-dark);
+}
+
+.btn--whatsapp {
+  background: var(--color-whatsapp);
+  color: #fff;
+}
+
+.btn--icon {
+  padding: 0;
+  background: transparent;
+  color: var(--color-muted);
+  border-color: var(--color-border);
+}
+
+.btn--small {
+  padding-inline: var(--space-3);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn--big {
+  min-height: 56px;
+  font-size: var(--text-lg);
+}
+
+// Campos
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.field__label {
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.field__error {
+  color: var(--color-red);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: calc(var(--radius) / 2);
+  background: #fff;
+  color: var(--color-ink);
+  font-size: 1rem; // 16 px: evita el zoom automático de iOS al enfocar
+}
+
+input.ng-invalid.ng-touched,
+textarea.ng-invalid.ng-touched {
+  border-color: var(--color-red);
+}
+
+// Avisos
+.alert {
+  padding: var(--space-3);
+  border-radius: calc(var(--radius) / 2);
+  margin: 0 0 var(--space-4);
+}
+
+.alert--error {
+  background: #fde8e8;
+  color: var(--color-red-dark);
+}
+
+.alert--success {
+  background: #e3f4e9;
+  color: var(--color-green-dark);
+  font-weight: 700;
+  margin: 0;
+}
+
+.badge {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: var(--color-cream);
+  color: var(--color-green-dark);
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+
+.badge--drawn {
+  background: var(--color-green-dark);
+  color: #fff;
+}
+
+.spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
