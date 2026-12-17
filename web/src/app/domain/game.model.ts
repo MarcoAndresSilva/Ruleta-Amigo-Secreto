@@ -22,11 +22,15 @@ export interface GameDetails extends EventInfo {
 /** Una pareja real (no una asignación del sorteo): dos ids públicos de participante. */
 export type Couple = readonly [string, string];
 
-/** Participante visto por el organizador. Incluye su token para armar el link `/p/:token`. */
+/**
+ * Participante visto por el organizador. Incluye su token para armar el link `/p/:token`.
+ * `revealed` dice si ya giró su ruleta (siempre `false` antes del sorteo); nunca a quién le tocó.
+ */
 export interface AdminParticipant {
   readonly id: string;
   readonly name: string;
   readonly wishesComplete: boolean;
+  readonly revealed: boolean;
   readonly token: string;
 }
 
@@ -94,8 +98,10 @@ export interface WheelSector {
 /**
  * Respuesta de `GET /me/result`: a quién le regalo, sus deseos (leídos en vivo),
  * el evento y la ruleta. `wheel.targetId` es el sector donde debe detenerse: lo decidió el back.
+ * `revealed` dice si la API ya registró que esta persona giró (`POST /me/reveal`).
  */
 export interface MyResult {
+  readonly revealed: boolean;
   readonly receiver: {
     readonly id: string;
     readonly name: string;
