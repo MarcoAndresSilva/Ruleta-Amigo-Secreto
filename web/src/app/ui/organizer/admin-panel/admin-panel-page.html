@@ -1,0 +1,219 @@
+@switch (store.state()) {
+  @case ('loading') {
+    <p class="loading">Cargando el panel…</p>
+  }
+  @case ('invalid-link') {
+    <section class="card center">
+      <h1>Este link no es válido</h1>
+      <p>Revisa que lo hayas copiado completo.</p>
+    </section>
+  }
+  @case ('error') {
+    <section class="card center">
+      <p class="alert alert--error" role="alert">{{ store.error() }}</p>
+      <button type="button" class="btn btn--primary" (click)="store.load(adminToken())">
+        Reintentar
+      </button>
+    </section>
+  }
+  @case ('ready') {
+    @if (store.view(); as view) {
+      <header class="panel-header">
+        <h1>Panel del organizador</h1>
+        @if (store.isDrawn()) {
+          <span class="badge badge--drawn"
+            >{{ store.revealedCount() }} de {{ rows().length }} ya giraron la ruleta</span
+          >
+        } @else {
+          <span class="badge"
+            >Abierto · {{ store.completedCount() }} de {{ rows().length }} listos</span
+          >
+        }
+        <!-- El organizador deja el panel abierto mientras la familia gira: así ve el avance sin recargar la página. -->
+        <button
+          type="button"
+          class="btn btn--secondary btn--small panel-header__refresh"
+          [disabled]="store.busy()"
+          (click)="refresh()"
+        >
+          {{ refreshing() ? 'Actualizando…' : '🔄 Actualizar' }}
+        </button>
+      </header>
+
+      <app-event-summary [game]="view.game" />
+
+      <section class="card card--warning stack">
+        <h2>🔑 Tu link de organizador</h2>
+        <p>
+          <strong>Guárdalo:</strong> es la única forma de volver a este panel. Si se pierde, no se
+          puede recuperar.
+        </p>
+        <p class="link-text">{{ adminUrl() }}</p>
+        <div class="actions">
+          <app-copy-button [text]="adminUrl()" label="Copiar mi link" />
+          <a
+            class="btn btn--whatsapp"
+            [href]="adminWhatsApp()"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Enviármelo por WhatsApp
+          </a>
+        </div>
+      </section>
+
+      @if (store.error()) {
+        <p class="alert alert--error" role="alert">{{ store.error() }}</p>
+      }
+
+      <section class="card stack">
+        <h2>Participantes</h2>
+        @if (store.isDrawn()) {
+          <p class="hint">
+            🎁 = ya giró su ruleta · 🎡 = todavía no. A quien falta le puedes reenviar su link.
+          </p>
+        } @else {
+          <p class="hint">
+            Manda a cada persona su link. ✅ = ya tiene sus 3 deseos · ⏳ = le faltan.
+          </p>
+        }
+
+        <ul class="participants">
+          @for (row of rows(); track row.id) {
+            <li class="participant">
+              <!-- Quien ya cumplió su parte (deseos antes del sorteo, girar después) parte plegado; quien no, desplegado para recordarle el link. -->
+              <details class="participant__details" [open]="row.pending">
+                <summary class="participant__summary">
+                  <span class="participant__status" aria-hidden="true">{{ row.statusIcon }}</span>
+                  <span class="participant__name">
+                    {{ row.name }}
+                    <span class="participant__state">{{ row.statusText }}</span>
+                  </span>
+                  <span class="participant__chevron" aria-hidden="true"></span>
+                </summary>
+
+                <div class="participant__body">
+                  @if (store.isDrawn()) {
+                    @if (row.partnerName) {
+                      <p class="hint">💑 Pareja: {{ row.partnerName }}</p>
+                    }
+                  } @else {
+                    <div class="participant__edit">
+                      <label class="field participant__partner">
+                        <span class="visually-hidden">Pareja de {{ row.name }}</span>
+                        <select
+                          [disabled]="store.busy()"
+                          (change)="onPartnerChange(row.id, $event)"
+                        >
+                          <option value="" [selected]="row.partnerId === null">Sin pareja</option>
+                          @for (other of rows(); track other.id) {
+                            @if (other.id !== row.id) {
+                              <option [value]="other.id" [selected]="row.partnerId === other.id">
+                                💑 {{ other.name }}
+                              </option>
+                            }
+                          }
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        class="btn btn--icon"
+                        [disabled]="store.busy()"
+                        (click)="removeParticipant(row.id, row.name)"
+                        [attr.aria-label]="'Quitar a ' + row.name"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  }
+
+                  <p class="link-text">{{ row.link }}</p>
+                  <div class="actions">
+                    <a
+                      class="btn btn--whatsapp"
+                      [href]="row.whatsApp"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      WhatsApp
+                    </a>
+                    <app-copy-button [text]="row.link" />
+                  </div>
+                </div>
+              </details>
+            </li>
+          }
+        </ul>
+
+        @if (!store.isDrawn()) {
+          @if (!isFull()) {
+            <form class="add-row" (submit)="$event.preventDefault(); addParticipant()">
+              <label class="field add-row__field">
+                <span class="visually-hidden">Nombre de la persona nueva</span>
+                <input
+                  type="text"
+                  [formControl]="newName"
+                  [maxlength]="maxNameLength"
+                  placeholder="Agregar a alguien más"
+                  autocomplete="off"
+                  enterkeyhint="done"
+                />
+              </label>
+              <button type="submit" class="btn btn--secondary" [disabled]="store.busy()">
+                Agregar
+              </button>
+            </form>
+          } @else {
+            <p class="hint">Llegaste al máximo de 20 personas.</p>
+          }
+        }
+      </section>
+
+      <section class="card stack draw">
+        @if (store.isDrawn()) {
+          <h2>🎉 ¡Sorteado!</h2>
+          <p>
+            Cada persona va a descubrir a quién le toca regalar desde su propio link. Aquí nadie, ni
+            tú, puede ver quién le regala a quién.
+          </p>
+        } @else if (confirmingDraw()) {
+          <h2>¿Sortear ahora?</h2>
+          <p>
+            Se sortea <strong>una sola vez</strong>. Después no podrás agregar ni quitar personas,
+            ni cambiar parejas.
+          </p>
+          <div class="actions">
+            <button
+              type="button"
+              class="btn btn--primary"
+              [disabled]="store.busy()"
+              (click)="draw()"
+            >
+              {{ store.busy() ? 'Sorteando…' : 'Sí, ¡sortear!' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn--secondary"
+              [disabled]="store.busy()"
+              (click)="confirmingDraw.set(false)"
+            >
+              Cancelar
+            </button>
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="btn btn--primary btn--block btn--big"
+            [disabled]="!store.canDraw() || store.busy()"
+            (click)="confirmingDraw.set(true)"
+          >
+            🎲 ¡Sortear!
+          </button>
+          @if (!store.canDraw()) {
+            <p class="hint center">Se activa cuando todos tengan sus 3 deseos.</p>
+          }
+        }
+      </section>
+    }
+  }
+}

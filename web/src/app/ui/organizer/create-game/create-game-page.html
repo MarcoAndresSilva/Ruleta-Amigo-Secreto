@@ -1,0 +1,146 @@
+<header class="hero">
+  <h1>🎄 Amigo Secreto</h1>
+  <p>Crea el juego, comparte un link por persona y que cada uno escriba sus 3 deseos.</p>
+</header>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <section class="card stack">
+    <h2>El evento</h2>
+
+    <label class="field">
+      <span class="field__label">Nombre del evento</span>
+      <input
+        type="text"
+        formControlName="eventName"
+        [maxlength]="limits.eventName"
+        placeholder="Navidad familia 2026"
+        autocomplete="off"
+      />
+      @if (showError('eventName')) {
+        <span class="field__error">Ponle un nombre al evento.</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">Fecha</span>
+      <input type="date" formControlName="eventDate" />
+      @if (showError('eventDate')) {
+        <span class="field__error">Elige la fecha del evento.</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">Presupuesto</span>
+      <input
+        type="text"
+        formControlName="budget"
+        [maxlength]="limits.budget"
+        placeholder="20 lucas máximo"
+        autocomplete="off"
+      />
+      @if (showError('budget')) {
+        <span class="field__error">Indica un presupuesto, aunque sea aproximado.</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">Mensaje para todos <small>(opcional)</small></span>
+      <textarea
+        formControlName="message"
+        rows="3"
+        [maxlength]="limits.message"
+        placeholder="¡Nos vemos en la casa de la abuela!"
+      ></textarea>
+    </label>
+  </section>
+
+  <section class="card stack">
+    <h2>¿Quiénes juegan?</h2>
+    <p class="hint">
+      Agrega a cada persona (mínimo {{ store.minRequired() }}, máximo {{ limits.participants }}). Si
+      hay parejas, márcalas para que no se regalen entre sí.
+    </p>
+
+    @if (store.people().length > 0) {
+      <ul class="people">
+        @for (person of store.people(); track person.key) {
+          <li class="people__row">
+            <span class="people__name">{{ person.name }}</span>
+            <label class="people__partner">
+              <span class="visually-hidden">Pareja de {{ person.name }}</span>
+              <select (change)="onPartnerChange(person.key, $event)">
+                <option value="" [selected]="store.partnerOf(person.key) === null">
+                  Sin pareja
+                </option>
+                @for (other of store.people(); track other.key) {
+                  @if (other.key !== person.key) {
+                    <option
+                      [value]="other.key"
+                      [selected]="store.partnerOf(person.key) === other.key"
+                    >
+                      💑 {{ other.name }}
+                    </option>
+                  }
+                }
+              </select>
+            </label>
+            <button
+              type="button"
+              class="btn btn--icon"
+              (click)="store.removePerson(person.key)"
+              [attr.aria-label]="'Quitar a ' + person.name"
+            >
+              ✕
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (!store.isFull()) {
+      <div class="add-row">
+        <label class="field add-row__field">
+          <span class="visually-hidden">Nombre</span>
+          <input
+            #nameInput
+            type="text"
+            [formControl]="newName"
+            [maxlength]="limits.name"
+            placeholder="Nombre"
+            autocomplete="off"
+            enterkeyhint="done"
+            (keydown.enter)="$event.preventDefault(); addName()"
+          />
+        </label>
+        <button type="button" class="btn btn--secondary" (click)="addName()">Agregar</button>
+      </div>
+      @if (nameError()) {
+        <p class="field__error" role="alert">{{ nameError() }}</p>
+      }
+    } @else {
+      <p class="hint">Llegaste al máximo de {{ limits.participants }} personas.</p>
+    }
+
+    @if (store.missing() > 0) {
+      <p class="hint">
+        Faltan {{ store.missing() }} {{ store.missing() === 1 ? 'persona' : 'personas' }}
+        @if (store.couples().length > 0) {
+          (con parejas, el mínimo es 4)
+        }
+        .
+      </p>
+    }
+  </section>
+
+  @if (store.error()) {
+    <p class="alert alert--error" role="alert">{{ store.error() }}</p>
+  }
+
+  <button
+    type="submit"
+    class="btn btn--primary btn--block"
+    [disabled]="store.saving() || !store.hasEnoughPeople()"
+  >
+    {{ store.saving() ? 'Creando…' : 'Crear juego' }}
+  </button>
+</form>
