@@ -40,6 +40,30 @@ describe('GetAdminPanel', () => {
     expect(panel.canDraw).toBe(true);
   });
 
+  it('revealed es false antes del sorteo y marca solo a quien ya giró', async () => {
+    const f = useCaseFixture();
+    const created = await createReadyGame(f);
+    const [, ana] = created.participants;
+
+    const open = await f.getAdminPanel.execute({
+      adminToken: created.adminToken,
+    });
+    expect(open.participants.every((p) => p.revealed === false)).toBe(true);
+
+    await f.drawGame.execute({ adminToken: created.adminToken });
+    await f.revealMyResult.execute({ token: ana.token });
+
+    const drawn = await f.getAdminPanel.execute({
+      adminToken: created.adminToken,
+    });
+    expect(drawn.participants.map((p) => [p.name, p.revealed])).toEqual([
+      ['Marco', false],
+      ['Ana', true],
+      ['Luis', false],
+      ['Rosa', false],
+    ]);
+  });
+
   it('token desconocido → GameNotFoundError', async () => {
     const f = useCaseFixture();
     await expect(
@@ -55,10 +79,13 @@ describe('GetAdminPanel', () => {
     ).rejects.toBeInstanceOf(GameNotFoundError);
   });
 
-  it('privacidad: el panel de un juego sorteado no contiene asignaciones', async () => {
+  it('privacidad: el panel de un juego sorteado no contiene asignaciones ni la hora de giro', async () => {
     const f = useCaseFixture();
     const created = await createReadyGame(f);
     await f.drawGame.execute({ adminToken: created.adminToken });
+    for (const p of created.participants) {
+      await f.revealMyResult.execute({ token: p.token });
+    }
 
     const panel = await f.getAdminPanel.execute({
       adminToken: created.adminToken,
@@ -71,9 +98,11 @@ describe('GetAdminPanel', () => {
     expect(json).not.toMatch(/assignment|receiver|giver|target/i);
     for (const p of panel.participants) {
       expect(Object.keys(p).sort()).toEqual(
-        ['id', 'name', 'token', 'wishesComplete'].sort(),
+        ['id', 'name', 'revealed', 'token', 'wishesComplete'].sort(),
       );
+      expect(p.revealed).toBe(true);
     }
+    expect(json).not.toMatch(/revealedAt|2026-12-21/);
     expect(panel.game.status).toBe('drawn');
     expect(panel.canDraw).toBe(false);
   });

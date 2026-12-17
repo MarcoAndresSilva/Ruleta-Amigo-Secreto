@@ -38,6 +38,8 @@ export interface AdminParticipantView {
   readonly id: string;
   readonly name: string;
   readonly wishesComplete: boolean;
+  /** Ya giró su ruleta. Solo un booleano: ni la hora ni a quién le tocó. */
+  readonly revealed: boolean;
   readonly token: string;
 }
 
@@ -94,6 +96,8 @@ export interface MyResultView {
     readonly sectors: readonly WheelSectorView[];
     readonly targetId: string;
   };
+  /** true si quien consulta ya giró su ruleta antes (POST /me/reveal). */
+  readonly revealed: boolean;
 }
 
 export function toGameInfoView(game: Game): GameInfoView {
@@ -118,6 +122,7 @@ export function toAdminParticipantView(
     id: participant.id,
     name: participant.name.value,
     wishesComplete: participant.hasCompleteWishes(),
+    revealed: participant.hasRevealed(),
     token: participant.token,
   };
 }
@@ -198,5 +203,6 @@ export function toMyResultView(
         .map((p) => ({ id: p.id, name: p.name.value })),
       targetId: receiver.id,
     },
+    revealed: game.participant(participantId).hasRevealed(),
   };
 }

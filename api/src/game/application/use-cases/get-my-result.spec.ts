@@ -60,6 +60,24 @@ describe('GetMyResult', () => {
     ]);
   });
 
+  it('revealed es false hasta que giro mi ruleta, y después true', async () => {
+    const f = useCaseFixture();
+    const created = await createReadyGame(f);
+    await f.drawGame.execute({ adminToken: created.adminToken });
+    const [marco, ana] = created.participants;
+
+    const before = await f.getMyResult.execute({ token: marco.token });
+    expect(before.revealed).toBe(false);
+
+    await f.revealMyResult.execute({ token: marco.token });
+
+    const after = await f.getMyResult.execute({ token: marco.token });
+    expect(after.revealed).toBe(true);
+    expect(after.receiver.id).toBe(before.receiver.id);
+    const other = await f.getMyResult.execute({ token: ana.token });
+    expect(other.revealed).toBe(false);
+  });
+
   it('antes del sorteo → GAME_NOT_DRAWN', async () => {
     const f = useCaseFixture();
     const created = await createFamilyGame(f);

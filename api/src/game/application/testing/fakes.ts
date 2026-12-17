@@ -18,12 +18,16 @@ export class SequentialTokenGenerator implements TokenGenerator {
   }
 }
 
-/** Reloj detenido en un instante fijo. */
+/** Reloj detenido en un instante fijo; el test lo mueve con `advanceTo`. */
 export class FixedClock implements Clock {
-  constructor(private readonly instant: Date) {}
+  constructor(private instant: Date) {}
 
   now(): Date {
     return new Date(this.instant);
+  }
+
+  advanceTo(instant: Date): void {
+    this.instant = new Date(instant);
   }
 }
 

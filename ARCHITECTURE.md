@@ -94,6 +94,7 @@ Formato de cada decisión: **Pregunta → opciones → elegida → por qué**.
 - **Por qué:** el organizador también juega. Si pudiera ver las asignaciones, se arruina el secreto.
 - **Los links siguen visibles en el panel**, antes y después del sorteo, para poder reenviar uno perdido.
 - **Límite conocido:** el organizador reparte los links, así que técnicamente podría abrir el de otra persona y ver su asignación. Quitar los links del panel protegería poco, porque ya los tuvo todos al crear el juego. La regla se cumple en la API; lo demás descansa en la confianza familiar.
+- **Después del sorteo** ve quién ya giró su ruleta (`revealed: true/false`), nunca a quién le tocó ni a qué hora. El front avisa con `POST /me/reveal` al detenerse la ruleta; si el aviso falla, se reintenta en silencio en la siguiente visita.
 
 ### 3.3 Exposición de datos
 - No hay endpoints de listado: la API responde solo a quien presenta un token.
